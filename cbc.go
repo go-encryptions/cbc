@@ -69,6 +69,14 @@ func inexactOverlap(x, y []byte) bool {
 	if len(x) == 0 || len(y) == 0 || &x[0] == &y[0] {
 		return false
 	}
+	return overlap(x, y)
+}
+
+// overlap reports whether x and y share at least one byte.
+func overlap(x, y []byte) bool {
+	if len(x) == 0 || len(y) == 0 {
+		return false
+	}
 	return uintptr(unsafe.Pointer(&x[0])) <= uintptr(unsafe.Pointer(&y[len(y)-1])) &&
 		uintptr(unsafe.Pointer(&y[0])) <= uintptr(unsafe.Pointer(&x[len(x)-1]))
 }
@@ -102,6 +110,11 @@ func (c *Cipher) DecryptSectors(dst, src []byte, sectorSize int, ivs []byte) {
 		panic("cbc: one 16-byte IV per sector")
 	}
 	checkBlocks(dst, src)
+	// Sector i is written before the IV of sector i+1 is read: an ivs that
+	// lives inside dst must be snapshotted first.
+	if overlap(ivs, dst[:len(src)]) {
+		ivs = append([]byte(nil), ivs...)
+	}
 	for i, k := 0, 0; i < len(src); i, k = i+sectorSize, k+blockSize {
 		c.Decrypt(dst[i:i+sectorSize], src[i:i+sectorSize], ivs[k:k+blockSize])
 	}
