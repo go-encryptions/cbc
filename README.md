@@ -59,7 +59,14 @@ This package makes zero allocations per call; `crypto/cipher` makes one
 - Every path is compared block for block with `crypto/cipher`: AES-128,
   -192 and -256; the 8-block groups and the 1–7 block tail; in place or
   not; the kernel and the portable path.
-- `FuzzDecrypt` does the same on arbitrary input.
+- NIST SP 800-38A F.2.1, F.2.3 and F.2.5 known answers (AES-128, -192,
+  -256) pass in both directions, through the kernel and the portable path.
+- `FuzzDecrypt` does the same on arbitrary input; its corpus is committed
+  under `testdata/fuzz`.
+- A shifted overlap of `dst` and `src` panics on every path, as in
+  `crypto/cipher`; only exact overlap (in place) is allowed.
+- The arm64 key schedule computes the S-box in constant time (no table
+  indexed by key bytes) and is checked against FIPS 197 figure 7.
 - Two deliberate breaks of the assembly, one per kernel, each failed the
   tests.
 - CI runs on amd64, arm64, riscv64, loong64, ppc64le and big-endian s390x,
