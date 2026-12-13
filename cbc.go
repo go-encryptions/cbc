@@ -22,6 +22,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"errors"
+	"unsafe"
 )
 
 const blockSize = aes.BlockSize
@@ -57,6 +58,19 @@ func checkBlocks(dst, src []byte) {
 	if len(dst) < len(src) {
 		panic("cbc: output smaller than input")
 	}
+	if inexactOverlap(dst[:len(src)], src) {
+		panic("cbc: invalid buffer overlap")
+	}
+}
+
+// inexactOverlap reports whether x and y share memory without starting at the
+// same address: the case crypto/cipher refuses and the kernels would corrupt.
+func inexactOverlap(x, y []byte) bool {
+	if len(x) == 0 || len(y) == 0 || &x[0] == &y[0] {
+		return false
+	}
+	return uintptr(unsafe.Pointer(&x[0])) <= uintptr(unsafe.Pointer(&y[len(y)-1])) &&
+		uintptr(unsafe.Pointer(&y[0])) <= uintptr(unsafe.Pointer(&x[len(x)-1]))
 }
 
 // Decrypt decrypts src into dst in CBC mode with iv, as
