@@ -171,3 +171,42 @@ func FuzzDecrypt(f *testing.F) {
 		}
 	})
 }
+
+// TestDecryptIVAliasesDst: the IV may live inside dst (or in place in src);
+// crypto/cipher reads it when the decrypter is built, so the result must be
+// the one for the IV's value before dst is written. Regression for the
+// kernel path copying src over dst before reading the IV.
+func TestDecryptIVAliasesDst(t *testing.T) {
+	rng := rand.New(rand.NewSource(3))
+	for _, c := range ciphers(t, rng) {
+		for _, n := range lengths {
+			if n == 0 {
+				continue
+			}
+			ct := make([]byte, n)
+			rng.Read(ct)
+			ivv := make([]byte, 16)
+			rng.Read(ivv)
+			want := make([]byte, n)
+			cipher.NewCBCDecrypter(c.b, ivv).CryptBlocks(want, ct)
+
+			// dst separate from src, iv is the head of dst.
+			buf := make([]byte, n)
+			copy(buf, ivv)
+			c.Decrypt(buf, ct, buf[:16])
+			if !bytes.Equal(buf, want) {
+				t.Fatalf("%s: iv inside dst gives a wrong plaintext", name(c, n))
+			}
+			// dst == src, iv is the head of the buffer.
+			buf = append([]byte(nil), ct...)
+			copy(buf, ivv)
+			ct2 := append([]byte(nil), buf...)
+			want2 := make([]byte, n)
+			cipher.NewCBCDecrypter(c.b, ivv).CryptBlocks(want2, ct2)
+			c.Decrypt(buf, buf, buf[:16])
+			if !bytes.Equal(buf, want2) {
+				t.Fatalf("%s: iv inside in-place buffer gives a wrong plaintext", name(c, n))
+			}
+		}
+	}
+}

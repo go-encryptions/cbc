@@ -21,11 +21,13 @@ func (c *Cipher) decAccel(dst, src, iv []byte) bool {
 	if len(src) == 0 {
 		return true
 	}
+	// Read the IV first: it may alias dst, which the copy below overwrites
+	// (crypto/cipher also reads it before touching dst).
+	var v [blockSize]byte
+	copy(v[:], iv)
 	if &dst[0] != &src[0] {
 		copy(dst, src)
 	}
-	var v [blockSize]byte
-	copy(v[:], iv)
 	cbcDecAsm(dst[:len(src)], &c.dec[0], c.rounds, &v[0])
 	return true
 }
