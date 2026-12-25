@@ -66,7 +66,7 @@ This package makes zero allocations per call; `crypto/cipher` makes one
 - A shifted overlap of `dst` and `src` panics on every path, as in
   `crypto/cipher`; only exact overlap (in place) is allowed.
 - The arm64 key schedule computes the S-box in constant time (no table
-  indexed by key bytes) and is checked against FIPS 197 figure 7.
+  indexed by key bytes); aeskeys checks it against FIPS 197.
 - Two deliberate breaks of the assembly, one per kernel, each failed the
   tests.
 - CI runs on amd64, arm64, riscv64, loong64, ppc64le and big-endian s390x,
