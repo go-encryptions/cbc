@@ -2,13 +2,17 @@
 
 package cbc
 
+import "github.com/go-encryptions/aeskeys"
+
 // The Go runtime requires the ARMv8 AES instructions on arm64, so the
 // kernels need no feature probe.
 
 func (c *Cipher) setupAccel(key []byte) {
-	c.enc = expandEnc(key)
-	c.dec = expandDec(key)
-	c.rounds = len(key)/4 + 6
+	var enc, dec [aeskeys.MaxSize]byte
+	c.rounds = aeskeys.Expand(&enc, key)
+	aeskeys.ExpandDecrypt(&dec, key)
+	n := 16 * (c.rounds + 1)
+	c.enc, c.dec = enc[:n], dec[:n]
 	c.accelerated = true
 }
 
@@ -47,12 +51,12 @@ func (c *Cipher) ecbAccel(dst, src []byte) bool {
 }
 
 // cbcDecAsm decrypts p in place (a non-zero multiple of 16 bytes) in CBC
-// mode: dec is expandDec's schedule, iv the 16-byte IV.
+// mode: dec is aeskeys.ExpandDecrypt's schedule, iv the 16-byte IV.
 //
 //go:noescape
 func cbcDecAsm(p []byte, dec *byte, rounds int, iv *byte)
 
-// ecbEncAsm encrypts every block of p in place with expandEnc's schedule.
+// ecbEncAsm encrypts every block of p in place with aeskeys.Expand's schedule.
 //
 //go:noescape
 func ecbEncAsm(p []byte, enc *byte, rounds int)

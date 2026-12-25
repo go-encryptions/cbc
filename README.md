@@ -72,8 +72,9 @@ This package makes zero allocations per call; `crypto/cipher` makes one
 - CI runs on amd64, arm64, riscv64, loong64, ppc64le and big-endian s390x,
   with 100 % coverage on each.
 
-The AES key schedules are a copy of go-encryptions/xts's, until both use
-one shared package.
+The AES key schedules come from
+[go-encryptions/aeskeys](https://github.com/go-encryptions/aeskeys), shared
+with xts and ctr.
 
 ## Licence
 
